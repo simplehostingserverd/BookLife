@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { BookOpen, MessageCircle, Users, Star, ArrowRight } from 'lucide-react';
+import Lightning from '../components/Lightning';
 
 export default function HomePage() {
   const genres = [
@@ -14,6 +15,15 @@ export default function HomePage() {
   console.log('HomePage rendering')
   return (
     <div className="min-h-screen">
+      <div style={{ width: '100%', height: '600px', position: 'relative' }}>
+        <Lightning
+          hue={220}
+          xOffset={0}
+          speed={1}
+          intensity={1}
+          size={1}
+        />
+      </div>
       <section className="bg-gradient-to-br from-blue-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
