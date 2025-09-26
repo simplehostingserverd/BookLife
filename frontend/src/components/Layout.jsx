@@ -4,15 +4,17 @@ import StaggeredMenu from './StaggeredMenu';
 export default function Layout() {
 
   const navItems = [
-    { label: "Home", href: "/", ariaLabel: "Home" },
-    { label: "Dashboard", href: "/dashboard", ariaLabel: "Dashboard" },
-    { label: "Chat Rooms", href: "/chat", ariaLabel: "Chat Rooms" },
-    { label: "Profile", href: "/profile", ariaLabel: "Profile" }
+    { label: "Home", link: "/", ariaLabel: "Home" },
+    { label: "Dashboard", link: "/dashboard", ariaLabel: "Dashboard" },
+    { label: "Chat Rooms", link: "/chat", ariaLabel: "Chat Rooms" },
+    { label: "Profile", link: "/profile", ariaLabel: "Profile" }
   ];
 
   console.log('Layout component rendering')
   return (
-    <StaggeredMenu items={navItems} socialItems={[]} displaySocials={false}>
+    <div className="min-h-screen flex flex-col">
+      <StaggeredMenu items={navItems} socialItems={[]} displaySocials={false} />
+
       <main className="flex-1 bg-gray-50 dark:bg-gray-900">
         <Outlet />
       </main>
@@ -24,6 +26,6 @@ export default function Layout() {
           </div>
         </div>
       </footer>
-    </StaggeredMenu>
+    </div>
   );
 }

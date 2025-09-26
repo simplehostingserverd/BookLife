@@ -8,7 +8,7 @@ import { setActiveRoom, addMessage, setConnectionStatus } from '../store/chatSli
 import { setRooms, joinRoom, leaveRoom } from '../store/roomsSlice';
 import { setVoiceConnected, setMuted, setLocalStream, setVoiceRoom, addPeer, removePeer, updatePeer, clearPeers } from '../store/voiceSlice';
 
-const socket = io('http://localhost:5000'); // Adjust URL as needed
+const socket = io(import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000');
 
 export default function ChatPage() {
   const dispatch = useDispatch();
@@ -24,7 +24,7 @@ export default function ChatPage() {
   useEffect(() => {
     const fetchRooms = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/rooms');
+        const response = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/rooms`);
         dispatch(setRooms(response.data));
 
         // Group rooms by genre
