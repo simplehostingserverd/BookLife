@@ -39,6 +39,13 @@ export interface Message {
   type: 'text' | 'book-share' | 'system';
 }
 
+export interface VoicePeer {
+  id: string;
+  username: string;
+  stream?: MediaStream;
+  isMuted: boolean;
+}
+
 export interface ReadingSession {
   id: string;
   bookId: string;

@@ -48,6 +48,7 @@ app.get('/api/health', (req, res) => {
 
 const activeUsers = new Map();
 const roomUsers = new Map();
+const voiceUsers = new Map(); // roomId -> Set of {userId, username, socketId}
 
 io.on('connection', (socket) => {
   console.log(`User connected: ${socket.id}`);
@@ -121,6 +122,61 @@ io.on('connection', (socket) => {
   socket.on('typing:stop', (data) => {
     const { roomId, username } = data;
     socket.to(roomId).emit('user:typing', { username, isTyping: false });
+  });
+
+  socket.on('join-voice', (data) => {
+    const { roomId } = data;
+    const userData = activeUsers.get(socket.id);
+    if (!userData) return;
+
+    socket.join(`${roomId}-voice`);
+
+    if (!voiceUsers.has(roomId)) {
+      voiceUsers.set(roomId, new Set());
+    }
+    voiceUsers.get(roomId).add({ userId: userData.id, username: userData.username, socketId: socket.id });
+
+    socket.to(`${roomId}-voice`).emit('user-joined-voice', {
+      userId: userData.id,
+      username: userData.username
+    });
+  });
+
+  socket.on('leave-voice', () => {
+    const userData = activeUsers.get(socket.id);
+    if (!userData) return;
+
+    voiceUsers.forEach((users, roomId) => {
+      users.forEach(user => {
+        if (user.socketId === socket.id) {
+          users.delete(user);
+          socket.to(`${roomId}-voice`).emit('user-left-voice', user.userId);
+          socket.leave(`${roomId}-voice`);
+        }
+      });
+    });
+  });
+
+  socket.on('voice-offer', (data) => {
+    const { to, offer } = data;
+    const userData = activeUsers.get(socket.id);
+    if (!userData) return;
+
+    const targetSocketId = Array.from(voiceUsers.values()).flat().find(u => u.userId === to)?.socketId;
+    if (targetSocketId) {
+      io.to(targetSocketId).emit('voice-offer', { from: userData.id, offer });
+    }
+  });
+
+  socket.on('voice-answer', (data) => {
+    const { to, answer } = data;
+    const userData = activeUsers.get(socket.id);
+    if (!userData) return;
+
+    const targetSocketId = Array.from(voiceUsers.values()).flat().find(u => u.userId === to)?.socketId;
+    if (targetSocketId) {
+      io.to(targetSocketId).emit('voice-answer', { from: userData.id, answer });
+    }
   });
 
   socket.on('disconnect', () => {
