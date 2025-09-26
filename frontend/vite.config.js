@@ -15,8 +15,7 @@ export default defineConfig({
     'process.env': {},
   },
   optimizeDeps: {
-    include: ['events', 'util'],
-    exclude: ['simple-peer']
+    include: ['events', 'util', 'simple-peer']
   },
   build: {
     commonjsOptions: {

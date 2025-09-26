@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { io } from 'socket.io-client';
-import Peer from 'simple-peer';
+import SimplePeer from 'simple-peer';
 import axios from 'axios';
 import { Mic, MicOff, Phone, PhoneOff } from 'lucide-react';
 import { setActiveRoom, addMessage, setConnectionStatus } from '../store/chatSlice';
@@ -58,7 +58,7 @@ export default function ChatPage() {
       }
     });
     socket.on('voice-offer', ({ from, offer }) => {
-      const peer = new Peer({ trickle: false });
+      const peer = new SimplePeer({ trickle: false });
       peer.signal(offer);
       peer.on('signal', (data) => socket.emit('voice-answer', { to: from, answer: data }));
       peer.on('stream', (stream) => dispatch(updatePeer({ id: from, updates: { stream } })));
@@ -92,7 +92,7 @@ export default function ChatPage() {
 
       // Create offers for existing peers
       Object.keys(peers).forEach((userId) => {
-        const peer = new Peer({ initiator: true, trickle: false, stream });
+        const peer = new SimplePeer({ initiator: true, trickle: false, stream });
         peer.on('signal', (data) => socket.emit('voice-offer', { to: userId, offer: data }));
         peer.on('stream', (remoteStream) => dispatch(updatePeer({ id: userId, updates: { stream: remoteStream } })));
         peersRef.current[userId] = peer;
