@@ -10,6 +10,7 @@ import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import roomRoutes from './routes/rooms.js';
 import bookRoutes from './routes/books.js';
+import { generalRateLimit, securityMiddleware } from './middleware/security.js';
 
 dotenv.config();
 
@@ -24,14 +25,24 @@ const io = new Server(server, {
 
 const PORT = process.env.PORT || 5000;
 
-app.use(helmet());
+// Security middleware
+app.use(generalRateLimit);
+app.use(securityMiddleware);
+
+app.use(helmet({
+  contentSecurityPolicy: false, // We handle this in security middleware
+  crossOriginEmbedderPolicy: false
+}));
+
 app.use(cors({
   origin: process.env.CLIENT_URL || "http://localhost:5173",
-  credentials: true
+  credentials: true,
+  optionsSuccessStatus: 200
 }));
+
 app.use(morgan('combined'));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' })); // Reduced from 10mb for security
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);

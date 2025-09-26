@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, Eye, EyeOff, Check } from 'lucide-react';
 import { GENRES } from '../types';
+import {
+  secureHashPassword,
+  validatePasswordStrength,
+  sanitizeInput,
+  validateEmail,
+  detectSQLInjection
+} from '../utils/security';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -38,6 +45,26 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Security validations
+    if (!validateEmail(formData.email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    // Check for SQL injection attempts
+    const inputsToCheck = [formData.username, formData.email, formData.bio];
+    if (inputsToCheck.some(input => detectSQLInjection(input))) {
+      setError('Invalid characters detected in input');
+      return;
+    }
+
+    // Validate password strength
+    const passwordValidation = validatePasswordStrength(formData.password);
+    if (!passwordValidation.isValid) {
+      setError(passwordValidation.errors[0]);
+      return;
+    }
+
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
       return;
@@ -52,18 +79,26 @@ export default function RegisterPage() {
     setError('');
 
     try {
+      // Hash password client-side before sending
+      const { hash: passwordHash, salt: passwordSalt } = secureHashPassword(formData.password);
+
+      // Sanitize all inputs
+      const sanitizedData = {
+        username: sanitizeInput(formData.username.trim()),
+        email: sanitizeInput(formData.email.trim().toLowerCase()),
+        passwordHash,
+        passwordSalt,
+        favoriteGenres: formData.favoriteGenres.map(genre => sanitizeInput(genre)),
+        bio: sanitizeInput(formData.bio.trim()),
+      };
+
       const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
         },
-        body: JSON.stringify({
-          username: formData.username,
-          email: formData.email,
-          password: formData.password,
-          favoriteGenres: formData.favoriteGenres,
-          bio: formData.bio,
-        }),
+        body: JSON.stringify(sanitizedData),
       });
 
       const data = await response.json();

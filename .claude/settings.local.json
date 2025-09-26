@@ -21,7 +21,10 @@
       "Bash(find:*)",
       "Bash(netstat:*)",
       "Bash(findstr:*)",
-      "WebFetch(domain:www.npmjs.com)"
+      "WebFetch(domain:www.npmjs.com)",
+      "Bash(npm start)",
+      "Bash(npm run build:*)",
+      "Bash(curl:*)"
     ],
     "deny": [],
     "ask": []

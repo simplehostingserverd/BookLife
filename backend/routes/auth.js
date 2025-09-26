@@ -2,15 +2,17 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
+import { authRateLimit, registrationRateLimit, validateRegistration, validateLogin, handleValidationErrors } from '../middleware/security.js';
+import CryptoJS from 'crypto-js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
-router.post('/register', async (req, res) => {
+router.post('/register', registrationRateLimit, validateRegistration, handleValidationErrors, async (req, res) => {
   try {
-    const { username, email, password, favoriteGenres, bio } = req.body;
+    const { username, email, passwordHash, passwordSalt, favoriteGenres, bio } = req.body;
 
-    if (!username || !email || !password) {
+    if (!username || !email || !passwordHash || !passwordSalt) {
       return res.status(400).json({ message: 'Username, email, and password are required' });
     }
 
@@ -27,13 +29,14 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'User with this email or username already exists' });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const finalHash = await bcrypt.hash(passwordHash, 10);
 
     const user = await prisma.user.create({
       data: {
         username,
         email,
-        password: hashedPassword,
+        password: finalHash,
+        passwordSalt: passwordSalt,
         favoriteGenres: favoriteGenres || [],
         bio: bio || '',
       },
@@ -49,9 +52,16 @@ router.post('/register', async (req, res) => {
     });
 
     const token = jwt.sign(
-      { userId: user.id, username: user.username },
+      {
+        userId: user.id,
+        username: user.username,
+        iat: Math.floor(Date.now() / 1000)
+      },
       process.env.JWT_SECRET,
-      { expiresIn: '7d' }
+      {
+        expiresIn: '24h',
+        algorithm: 'HS256'
+      }
     );
 
     res.status(201).json({
@@ -65,11 +75,11 @@ router.post('/register', async (req, res) => {
   }
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', authRateLimit, validateLogin, handleValidationErrors, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, passwordHash } = req.body;
 
-    if (!email || !password) {
+    if (!email || !passwordHash) {
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
@@ -80,6 +90,7 @@ router.post('/login', async (req, res) => {
         username: true,
         email: true,
         password: true,
+        passwordSalt: true,
         favoriteGenres: true,
         bio: true,
         avatar: true,
@@ -91,19 +102,26 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isPasswordValid = await bcrypt.compare(passwordHash, user.password);
 
     if (!isPasswordValid) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
     const token = jwt.sign(
-      { userId: user.id, username: user.username },
+      {
+        userId: user.id,
+        username: user.username,
+        iat: Math.floor(Date.now() / 1000)
+      },
       process.env.JWT_SECRET,
-      { expiresIn: '7d' }
+      {
+        expiresIn: '24h',
+        algorithm: 'HS256'
+      }
     );
 
-    const { password: _, ...userWithoutPassword } = user;
+    const { password: _, passwordSalt: __, ...userWithoutPassword } = user;
 
     res.json({
       message: 'Login successful',
@@ -143,9 +161,16 @@ router.post('/refresh', async (req, res) => {
     }
 
     const newToken = jwt.sign(
-      { userId: user.id, username: user.username },
+      {
+        userId: user.id,
+        username: user.username,
+        iat: Math.floor(Date.now() / 1000)
+      },
       process.env.JWT_SECRET,
-      { expiresIn: '7d' }
+      {
+        expiresIn: '24h',
+        algorithm: 'HS256'
+      }
     );
 
     res.json({

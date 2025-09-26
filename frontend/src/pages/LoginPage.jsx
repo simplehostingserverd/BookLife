@@ -3,6 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { BookOpen, Eye, EyeOff } from 'lucide-react';
 import { loginStart, loginSuccess, loginFailure } from '../store/authSlice';
+import {
+  secureHashPassword,
+  sanitizeInput,
+  validateEmail,
+  detectSQLInjection
+} from '../utils/security';
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -26,13 +32,36 @@ export default function LoginPage() {
     e.preventDefault();
     dispatch(loginStart());
 
+    // Security validations
+    if (!validateEmail(formData.email)) {
+      dispatch(loginFailure('Please enter a valid email address'));
+      return;
+    }
+
+    // Check for SQL injection attempts
+    if (detectSQLInjection(formData.email)) {
+      dispatch(loginFailure('Invalid characters detected in input'));
+      return;
+    }
+
     try {
+      // Hash password client-side before sending
+      const { hash: passwordHash, salt: passwordSalt } = secureHashPassword(formData.password);
+
+      // Sanitize inputs
+      const sanitizedData = {
+        email: sanitizeInput(formData.email.trim().toLowerCase()),
+        passwordHash,
+        passwordSalt
+      };
+
       const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(sanitizedData),
       });
 
       const data = await response.json();
