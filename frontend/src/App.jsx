@@ -10,6 +10,7 @@ import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
 
 function App() {
+  console.log('App component rendering')
   return (
     <Provider store={store}>
       <Router>

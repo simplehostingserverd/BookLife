@@ -13,6 +13,7 @@ export default function Layout() {
     navigate('/');
   };
 
+  console.log('Layout component rendering')
   return (
     <div className="flex flex-col min-h-screen">
       <header className="bg-white shadow-sm border-b">

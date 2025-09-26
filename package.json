@@ -12,11 +12,18 @@
     "start": "cd backend && npm start",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["books", "social", "chat", "reading", "community"],
+  "keywords": [
+    "books",
+    "social",
+    "chat",
+    "reading",
+    "community"
+  ],
   "author": "",
   "license": "MIT",
   "type": "module",
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "prisma": "^6.16.2"
   }
 }

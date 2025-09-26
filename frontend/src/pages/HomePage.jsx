@@ -11,6 +11,7 @@ export default function HomePage() {
     { name: 'Non-Fiction', color: 'bg-yellow-100 text-yellow-800', members: '1.2k' },
   ];
 
+  console.log('HomePage rendering')
   return (
     <div className="min-h-screen">
       <section className="bg-gradient-to-br from-blue-50 to-gray-50 py-20">
