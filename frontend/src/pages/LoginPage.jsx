@@ -61,13 +61,14 @@ export default function LoginPage() {
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
         },
+        credentials: 'include',
         body: JSON.stringify(sanitizedData),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        dispatch(loginSuccess({ user: data.user, token: data.token }));
+        dispatch(loginSuccess({ user: data.user, sessionId: data.sessionId }));
         navigate('/dashboard');
       } else {
         dispatch(loginFailure(data.message || 'Login failed'));

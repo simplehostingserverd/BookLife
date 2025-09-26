@@ -176,7 +176,7 @@ export const antiCSRF = (req, res, next) => {
 // Security middleware stack
 export const securityMiddleware = [
   securityHeaders,
-  mongoSanitize(),
+  mongoSanitize({ replaceWith: '_' }),
   hpp(),
   antiCSRF
 ];

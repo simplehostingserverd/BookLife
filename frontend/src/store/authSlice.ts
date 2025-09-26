@@ -3,7 +3,7 @@ import { User } from '../types';
 
 interface AuthState {
   user: User | null;
-  token: string | null;
+  sessionId: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
@@ -11,7 +11,7 @@ interface AuthState {
 
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem('token'),
+  sessionId: null,
   isAuthenticated: false,
   isLoading: false,
   error: null,
@@ -25,12 +25,11 @@ const authSlice = createSlice({
       state.isLoading = true;
       state.error = null;
     },
-    loginSuccess: (state, action: PayloadAction<{ user: User; token: string }>) => {
+    loginSuccess: (state, action: PayloadAction<{ user: User; sessionId: string }>) => {
       state.isLoading = false;
       state.user = action.payload.user;
-      state.token = action.payload.token;
+      state.sessionId = action.payload.sessionId;
       state.isAuthenticated = true;
-      localStorage.setItem('token', action.payload.token);
     },
     loginFailure: (state, action: PayloadAction<string>) => {
       state.isLoading = false;
@@ -38,9 +37,8 @@ const authSlice = createSlice({
     },
     logout: (state) => {
       state.user = null;
-      state.token = null;
+      state.sessionId = null;
       state.isAuthenticated = false;
-      localStorage.removeItem('token');
     },
     clearError: (state) => {
       state.error = null;

@@ -98,6 +98,7 @@ export default function RegisterPage() {
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
         },
+        credentials: 'include',
         body: JSON.stringify(sanitizedData),
       });
 
