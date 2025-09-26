@@ -1,0 +1,137 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  username        String   @unique
+  email           String   @unique
+  password        String
+  avatar          String?
+  bio             String?
+  favoriteGenres  String[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  createdRooms    ChatRoom[]     @relation("RoomCreator")
+  roomMemberships RoomMember[]
+  messages        Message[]
+  addedBooks      Book[]         @relation("BookAdder")
+  readingSessions ReadingSession[] @relation("SessionHost")
+  sessionParticipants ReadingSessionParticipant[]
+
+  @@map("users")
+}
+
+model ChatRoom {
+  id          String   @id @default(cuid())
+  name        String
+  genre       String
+  description String?
+  isActive    Boolean  @default(true)
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  creator           User            @relation("RoomCreator", fields: [createdBy], references: [id])
+  members           RoomMember[]
+  messages          Message[]
+  readingSessions   ReadingSession[]
+
+  @@unique([name, genre])
+  @@map("chat_rooms")
+}
+
+model RoomMember {
+  id       String @id @default(cuid())
+  roomId   String
+  userId   String
+  role     String @default("member") // "member" | "moderator" | "admin"
+  joinedAt DateTime @default(now())
+
+  // Relations
+  room ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@map("room_members")
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  content   String
+  type      String   @default("text") // "text" | "book-share" | "system"
+  roomId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  // Relations
+  room ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+model Book {
+  id          String   @id @default(cuid())
+  title       String
+  author      String
+  isbn        String?  @unique
+  genres      String[]
+  description String?
+  coverImage  String?
+  addedBy     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  addedByUser     User            @relation("BookAdder", fields: [addedBy], references: [id])
+  readingSessions ReadingSession[]
+
+  @@map("books")
+}
+
+model ReadingSession {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  bookId       String
+  hostId       String
+  roomId       String
+  scheduledFor DateTime
+  status       String   @default("scheduled") // "scheduled" | "active" | "completed" | "cancelled"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  book         Book        @relation(fields: [bookId], references: [id])
+  host         User        @relation("SessionHost", fields: [hostId], references: [id])
+  room         ChatRoom    @relation(fields: [roomId], references: [id])
+  participants ReadingSessionParticipant[]
+
+  @@map("reading_sessions")
+}
+
+model ReadingSessionParticipant {
+  id        String @id @default(cuid())
+  sessionId String
+  userId    String
+  joinedAt  DateTime @default(now())
+
+  // Relations
+  session ReadingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@map("reading_session_participants")
+}
